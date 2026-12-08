@@ -5,7 +5,7 @@
   "dependencies": {
     "@google/clasp": "3.4.1",
     "@types/google-apps-script": "^2.0.15",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "typescript": "7.0.2"
   }
 }
