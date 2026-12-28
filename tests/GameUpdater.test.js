@@ -668,7 +668,7 @@ test('GameUpdater leaves Games intact when the first matched-row write fails', (
 });
 
 test('GameUpdater defers untouched rows at the runtime boundary and clears them next time', () => {
-  const rows = Array.from({ length: 51 }, (_, index) =>
+  const rows = Array.from({ length: 11 }, (_, index) =>
     createGameRow(index, `https://boardgamegeek.com/boardgame/${index + 1}`),
   );
   const gamesSheet = createGamesSheet(rows);
@@ -691,9 +691,9 @@ test('GameUpdater defers untouched rows at the runtime boundary and clears them 
     },
   });
 
-  // Fifty successful fetches exhaust the soft 180s budget before the 51st row.
+  // Ten successful fetches exhaust the soft 180s budget before the eleventh row.
   const runtimeStepMs =
-    context.UPDATE_QUEUE_CONFIG.MAX_RUNTIME_MILLISECONDS / 50;
+    context.UPDATE_QUEUE_CONFIG.MAX_RUNTIME_MILLISECONDS / 10;
   context.GameUpdater.fetchGameItem = () => {
     clock.nowMs += runtimeStepMs;
     return {};
@@ -707,14 +707,14 @@ test('GameUpdater defers untouched rows at the runtime boundary and clears them 
   const writtenRows = writtenGameRows(gamesSheet);
   // null clears the cell for ARRAYFORMULA; '' would leave a blocking blank.
   assert.deepEqual(getArrayFormulaInputs(writtenRows[0]), Array(5).fill(null));
-  assert.equal(writtenRows.length, 50);
+  assert.equal(writtenRows.length, 10);
   writtenRows.forEach((values, index) => {
     rows[index].values = values;
   });
   gamesSheet.writes.length = 0;
   assert.equal(context.GameUpdater.run(), false);
   assert.deepEqual(
-    getArrayFormulaInputs(writtenGameRows(gamesSheet)[50]),
+    getArrayFormulaInputs(writtenGameRows(gamesSheet)[10]),
     Array(5).fill(null),
   );
 });
@@ -873,11 +873,11 @@ test('GameUpdater keeps successful rows ineligible for the full seven-day refres
 });
 
 test('GameUpdater advances past permanently failing head rows on the next batch', () => {
-  const failingRows = Array.from({ length: 50 }, (_, index) =>
+  const failingRows = Array.from({ length: 10 }, (_, index) =>
     createGameRow(index, `https://boardgamegeek.com/boardgame/${index + 1000}`),
   );
   const successRow = createGameRow(
-    50,
+    10,
     'https://boardgamegeek.com/boardgame/42',
   );
   const rows = [...failingRows, successRow];
@@ -903,7 +903,7 @@ test('GameUpdater advances past permanently failing head rows on the next batch'
   // Each failed head row spends an equal share of the soft budget so the first
   // invocation stops before the still-stale success row is reached.
   const runtimeStepMs =
-    context.UPDATE_QUEUE_CONFIG.MAX_RUNTIME_MILLISECONDS / 50;
+    context.UPDATE_QUEUE_CONFIG.MAX_RUNTIME_MILLISECONDS / 10;
   context.GameUpdater.fetchGameItem = (gameReference) => {
     clock.nowMs += runtimeStepMs;
     if (gameReference.id === '42') {
@@ -917,7 +917,7 @@ test('GameUpdater advances past permanently failing head rows on the next batch'
   };
 
   assert.equal(context.GameUpdater.run(), true);
-  assert.equal(writtenGameRows(gamesSheet).length, 50);
+  assert.equal(writtenGameRows(gamesSheet).length, 10);
 
   // The sheet double reads from the source row objects, so persist the first
   // batch write before asserting that the next batch can move past failures.
@@ -929,7 +929,7 @@ test('GameUpdater advances past permanently failing head rows on the next batch'
 
   assert.equal(context.GameUpdater.run(), false);
   assert.deepEqual(
-    getArrayFormulaInputs(writtenGameRows(gamesSheet)[50]),
+    getArrayFormulaInputs(writtenGameRows(gamesSheet)[10]),
     Array(5).fill(null),
   );
 });
@@ -1646,9 +1646,11 @@ test('GameUpdater saves progress within the time budget and finishes large sheet
     };
     let pending = true;
     let batches = 0;
-    while (pending && batches < 10) {
+    while (pending && batches < 30) {
       invocationStart = clock.nowMs;
+      const writesBefore = sheet.writes.length;
       pending = context.GameUpdater.run();
+      assert.ok(sheet.writes.length - writesBefore <= 20 * 3);
       batches++;
       assert.ok(
         clock.nowMs - invocationStart < 182000,
@@ -1660,7 +1662,8 @@ test('GameUpdater saves progress within the time budget and finishes large sheet
       false,
       'queue must finish rather than restart the same prefix',
     );
-    assert.ok(batches > 1);
+    // Refreshing the last row changes the sort order and resets the cursor.
+    assert.equal(batches, staleLastRow ? 26 : 25);
     assert.equal(fetches, staleLastRow ? 1 : 0);
     assert.ok(
       rows.every((row) =>
@@ -1839,7 +1842,7 @@ for (const scenario of [
 test('GameUpdater reads full metadata only at batch start and completion', () => {
   for (const fresh of [true, false]) {
     const { ClockDate, clock } = createClockDate(Date.UTC(2026, 0, 1));
-    const rows = Array.from({ length: 100 }, (_, index) => {
+    const rows = Array.from({ length: 20 }, (_, index) => {
       const row = createGameRow(
         index,
         `https://boardgamegeek.com/boardgame/${index + 1}`,

@@ -48,6 +48,8 @@ const UPDATE_QUEUE_CONFIG = {
    * flushes partial progress and lets the next trigger continue remaining rows.
    */
   MAX_RUNTIME_MILLISECONDS: 180000,
+  /** Maximum Games rows written or Titles normalizations attempted per run. */
+  MAX_ROWS_PER_RUN: 20,
   /**
    * Days a successful game fetch stays ineligible for another BoardGameGeek
    * request. Failures use the shorter `GAME_FAILURE_BACKOFF_DAYS` window instead.

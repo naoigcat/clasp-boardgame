@@ -83,23 +83,26 @@ class TitleUpdater {
       : preferredRows;
     let nextRetryRow = retryStartRow;
     const startedAtMilliseconds = Date.now();
-    let stoppedForRuntime = false;
+    let processedCount = 0;
+    let stoppedForBatchLimit = false;
 
     for (const [index, row] of candidateRows.entries()) {
       if (!TitleUpdater.needsNormalization(row)) {
         continue;
       }
       if (
+        processedCount >= UPDATE_QUEUE_CONFIG.MAX_ROWS_PER_RUN ||
         hasExceededRuntime(
           startedAtMilliseconds,
           UPDATE_QUEUE_CONFIG.MAX_RUNTIME_MILLISECONDS,
         )
       ) {
-        stoppedForRuntime = true;
+        stoppedForBatchLimit = true;
         break;
       }
 
       TitleUpdater.updateRow(row);
+      processedCount += 1;
       nextRetryRow = retryStartRow + index + 1;
     }
 
@@ -122,10 +125,10 @@ class TitleUpdater {
         UPDATE_QUEUE_CONFIG.TITLE_RETRY_ROW_PROPERTY_KEY,
         JSON.stringify({ row: nextRetryRow, urlsHash }),
       );
-      // One completed retry pass ends the cycle. If the soft runtime budget
+      // One completed retry pass ends the cycle. If either batch limit
       // stopped the pass early, keep the trigger so remaining failures still
       // receive their one retry before permanent errors wait for a later update.
-      return stoppedForRuntime;
+      return stoppedForBatchLimit;
     }
 
     // A later invocation retries failures once all unattempted rows are done.

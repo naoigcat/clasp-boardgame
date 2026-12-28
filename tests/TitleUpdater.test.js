@@ -763,8 +763,8 @@ test('TitleUpdater leaves Titles intact when compacted setValues fails', () => {
   ]);
 });
 
-test('TitleUpdater resumes 181 permanent failures across execution boundaries', () => {
-  const titleRows = Array.from({ length: 181 }, (_, index) => [
+test('TitleUpdater resumes 41 permanent failures across execution boundaries', () => {
+  const titleRows = Array.from({ length: 41 }, (_, index) => [
     `https://ja.boardgamearena.com/gamepanel?game=${index}`,
     '',
     '',
@@ -773,7 +773,8 @@ test('TitleUpdater resumes 181 permanent failures across execution boundaries', 
   const properties = new Map();
   const fetchedUrls = [];
   for (const [count, remaining] of [
-    [180, true],
+    [20, true],
+    [20, true],
     [1, false],
   ]) {
     const { ClockDate, clock } = createClockDate();

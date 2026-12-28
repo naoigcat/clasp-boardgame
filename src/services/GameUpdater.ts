@@ -112,6 +112,7 @@ class GameUpdater {
       let skippedWrite = false;
       for (let index = startRow; index < sortedRows.length; index += 1) {
         if (
+          index - startRow >= UPDATE_QUEUE_CONFIG.MAX_ROWS_PER_RUN ||
           hasExceededRuntime(
             progress.startedAtMilliseconds,
             UPDATE_QUEUE_CONFIG.MAX_RUNTIME_MILLISECONDS,
