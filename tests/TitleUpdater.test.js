@@ -450,6 +450,10 @@ test('TitleUpdater handles a source-specific title that needs no generic cleanup
     context.TitleUpdater.normalizeTitle('タペストリー ～文明の錦の御旗～'),
     'タペストリー',
   );
+  assert.equal(
+    context.TitleUpdater.normalizeTitle('ワイナリーの四季 拡張 ボルドー'),
+    'ワイナリーの四季：ボルドー',
+  );
 });
 
 test('TitleUpdater normalizes edition-only titles to an empty string', () => {
